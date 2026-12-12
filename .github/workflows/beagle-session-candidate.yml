@@ -1,0 +1,43 @@
+name: Beagle managed session acceptance
+on:
+  push:
+    branches: [beagle/fix-broker-session]
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build-appimage.yml
+    with:
+      ci_version: broker-acceptance
+  native-session:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: meinzeug/beagle-os
+          ref: 716f319ab47f0fbf229364a1819b090ddb3c239d
+      - uses: actions/download-artifact@v4
+        with:
+          path: candidate
+      - name: Exercise the built client with the released server
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native"
+          cd "$RUNNER_TEMP/native"
+          app=$(find "$GITHUB_WORKSPACE/candidate" -name '*.AppImage' -type f -print -quit)
+          test -s "$app"
+          cp "$app" client.AppImage
+          curl -fsSL --retry 3 -o server.deb https://github.com/meinzeug/beagle-stream-server/releases/download/beagle-v0.1.0-2bdd514/beagle-stream-server-latest-ubuntu-24.04-amd64.deb
+          sha256sum --strict -c <<'HASHES'
+          6f8c160ede88c3586318050606f296850d82863369c55c23d2673e61e79d7916  server.deb
+          HASHES
+          chmod +x client.AppImage
+          ./client.AppImage --appimage-extract >/dev/null
+          dpkg-deb -x server.deb server
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends xvfb xdotool x11-utils pulseaudio wireguard-tools ffmpeg libegl1 libgl1 libopengl0 libsdl2-ttf-2.0-0 libxkbcommon-x11-0 libpulse0 libxcb-xinerama0 libxcb-cursor0 libgl1-mesa-dri
+          sudo apt-get -y satisfy "$(dpkg-deb -f server.deb Depends)"
+          cd "$GITHUB_WORKSPACE"
+          sudo python3 scripts/test-native-wg-session.py "$RUNNER_TEMP/native"
