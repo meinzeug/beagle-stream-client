@@ -42,7 +42,9 @@ Item {
             launcher.sessionCreated.connect(onSessionCreated)
             launcher.failed.connect(onLaunchFailed)
             launcher.appQuitRequired.connect(onAppQuitRequired)
-            launcher.execute(ComputerManager)
+            // Broker allocation can produce a session synchronously. Finish the
+            // initial StackView push before the session opens its streaming view.
+            Qt.callLater(function() { launcher.execute(ComputerManager) })
         }
     }
 
