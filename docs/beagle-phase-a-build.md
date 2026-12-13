@@ -41,17 +41,15 @@ token is sent only as the `X-Beagle-Token` HTTP header and must not be committed
 
 ## Release AppImage
 
-The `BeagleStream Client Release` workflow runs on `beagle/phase-a` pushes and
-publishes a mutable prerelease named `beagle-phase-a`.
-
-Stable Thin-Client build URL:
+A push to `beagle/phase-a` builds the Linux AppImage. Beagle OS uses the
+following download URL and the accompanying `SHA256SUMS` by default.
 
 ```text
-https://github.com/meinzeug/beagle-stream-client/releases/download/beagle-phase-a/BeagleStream-latest-x86_64.AppImage
+https://github.com/meinzeug/beagle-stream-client/releases/latest/download/BeagleStream-latest-x86_64.AppImage
 ```
 
-Use it in Beagle OS artifact builds via:
-
-```bash
-PVE_THIN_CLIENT_BEAGLE_STREAM_CLIENT_URL="https://github.com/meinzeug/beagle-stream-client/releases/download/beagle-phase-a/BeagleStream-latest-x86_64.AppImage"
-```
+The release workflow targets the full build commit and verifies the remote
+`beagle-v0.1.0-<short-sha>` tag. A pre-existing tag pointing elsewhere
+stops publication before any assets are replaced. When auditing earlier
+releases, compare the tag with the source commit in the build log and check
+the downloaded asset against `SHA256SUMS`.
